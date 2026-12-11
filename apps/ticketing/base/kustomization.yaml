@@ -13,3 +13,5 @@ resources:
   - api-configmap.yaml
   - api-deployment.yaml
   - api-service.yaml
+  - mysql-statefulset.yaml
+  - mysql-service.yaml

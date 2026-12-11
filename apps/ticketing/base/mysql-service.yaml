@@ -1,0 +1,15 @@
+# Headless service: stable DNS for the StatefulSet pod.
+apiVersion: v1
+kind: Service
+metadata:
+  name: ticketing-mysql
+  labels:
+    app.kubernetes.io/name: ticketing-mysql
+spec:
+  clusterIP: None
+  selector:
+    app.kubernetes.io/name: ticketing-mysql
+  ports:
+    - name: mysql
+      port: 3306
+      targetPort: mysql

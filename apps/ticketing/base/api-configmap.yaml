@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ticketing-api
+data:
+  DB_URL: jdbc:mysql://ticketing-mysql:3306/ticketing_db?useSSL=false&allowPublicKeyRetrieval=true
+  DB_USERNAME: ticketing
+  TICKET_CLI_ENABLED: "false"
+  TICKET_POOL_CAPACITY: "1000"
+  VENDOR_THREAD_POOL_SIZE: "5"
+  VENDOR_BATCH_SIZE: "10"

@@ -1,0 +1,42 @@
+name: Validate manifests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  KUBERNETES_VERSION: "1.30.0"
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: yamllint
+        run: yamllint -c .yamllint.yml .
+
+      - name: Install kubeconform
+        run: |
+          curl -sSL https://github.com/yannh/kubeconform/releases/download/v0.6.7/kubeconform-linux-amd64.tar.gz \
+            | tar xz -C /usr/local/bin kubeconform
+
+      - name: Build and validate every overlay
+        run: |
+          set -euo pipefail
+          for overlay in $(find apps -type d -path '*/overlays/*' -maxdepth 4); do
+            echo "::group::${overlay}"
+            # Use example secrets so the generator has input in CI.
+            if [ -f "${overlay}/secrets.env.example" ]; then
+              cp "${overlay}/secrets.env.example" "${overlay}/secrets.env"
+            fi
+            kubectl kustomize "${overlay}" \
+              | kubeconform -strict -summary \
+                  -kubernetes-version "${KUBERNETES_VERSION}" \
+                  -schema-location default
+            echo "::endgroup::"
+          done

@@ -4,7 +4,7 @@
 - [x] Base: namespace, API deployment, service, configmap
 - [x] MySQL StatefulSet with persistent storage
 - [x] Dev overlay with generated secrets
-- [ ] Angular client Deployment + Service
+- [x] Angular client Deployment + Service
 - [ ] Ingress (ingress-nginx) routing `/` to client and `/api`, `/ws` to API
 - [ ] HorizontalPodAutoscaler for the API
 - [ ] PodDisruptionBudget for the API

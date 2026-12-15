@@ -14,11 +14,13 @@ secretGenerator:
 images:
   - name: ghcr.io/zaidnilawfer/ticketing-server
     newTag: latest
+  - name: ghcr.io/zaidnilawfer/ticketing-client
+    newTag: latest
 
 patches:
   - target:
       kind: Deployment
-      name: ticketing-api
+      name: ticketing-(api|client)
     patch: |-
       - op: replace
         path: /spec/replicas

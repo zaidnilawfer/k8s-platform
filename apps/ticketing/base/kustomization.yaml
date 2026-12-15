@@ -15,3 +15,5 @@ resources:
   - api-service.yaml
   - mysql-statefulset.yaml
   - mysql-service.yaml
+  - client-deployment.yaml
+  - client-service.yaml

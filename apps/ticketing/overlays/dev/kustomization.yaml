@@ -25,3 +25,12 @@ patches:
       - op: replace
         path: /spec/replicas
         value: 1
+  # localtest.me resolves to 127.0.0.1, so a local kind cluster with
+  # ingress-nginx serves the app at http://ticketing.localtest.me
+  - target:
+      kind: Ingress
+      name: ticketing
+    patch: |-
+      - op: add
+        path: /spec/rules/0/host
+        value: ticketing.localtest.me

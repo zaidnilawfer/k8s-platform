@@ -1,0 +1,42 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: ticketing
+  labels:
+    app.kubernetes.io/name: ticketing
+  annotations:
+    # WebSocket connections (/ws) stay open for a long time. The default 60s
+    # read timeout would drop idle sockets, so allow up to an hour.
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+    # Reject very large request bodies at the edge.
+    nginx.ingress.kubernetes.io/proxy-body-size: "1m"
+spec:
+  ingressClassName: nginx
+  rules:
+    # Host is set per environment in the overlays.
+    - http:
+        paths:
+          # Longest prefix wins, so /api and /ws go to the API and
+          # everything else falls through to the Angular client.
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: ticketing-api
+                port:
+                  name: http
+          - path: /ws
+            pathType: Prefix
+            backend:
+              service:
+                name: ticketing-api
+                port:
+                  name: http
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: ticketing-client
+                port:
+                  name: http

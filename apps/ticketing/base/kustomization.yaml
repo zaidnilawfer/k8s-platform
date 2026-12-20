@@ -17,3 +17,4 @@ resources:
   - mysql-service.yaml
   - client-deployment.yaml
   - client-service.yaml
+  - ingress.yaml

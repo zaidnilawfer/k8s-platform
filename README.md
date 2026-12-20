@@ -15,16 +15,19 @@ probes, resource requests, zero-downtime rollouts and no secrets in git.
 ```
 apps/
 └── ticketing/
-    ├── base/                 # Namespace, API, Angular client, MySQL StatefulSet
+    ├── base/                 # Namespace, API, Angular client, MySQL StatefulSet, Ingress
     └── overlays/
-        └── dev/              # 1 replica, generated secrets, image tag
+        └── dev/              # 1 replica, generated secrets, image tags, ticketing.localtest.me
 ```
 
 ## Architecture
 
 ```mermaid
 flowchart LR
+    U((Browser)) --> ING
     subgraph ns["namespace: ticketing (PSS restricted)"]
+        ING["Ingress (nginx)"] -- "/" --> CSVC
+        ING -- "/api, /ws" --> SVC
         CSVC["Service<br/>ticketing-client :80"] --> UI["Deployment<br/>ticketing-client"]
         API["Deployment<br/>ticketing-api"] -->|JDBC :3306| DB["StatefulSet<br/>ticketing-mysql"]
         DB --- PVC[(PVC 5Gi)]
@@ -37,14 +40,31 @@ flowchart LR
 ## Quick start (kind)
 
 ```bash
-kind create cluster --name platform
+# Cluster with ports 80/443 mapped to the host, plus ingress-nginx
+cat <<EOF | kind create cluster --name platform --config=-
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+nodes:
+  - role: control-plane
+    labels:
+      ingress-ready: "true"
+    extraPortMappings:
+      - containerPort: 80
+        hostPort: 80
+      - containerPort: 443
+        hostPort: 443
+EOF
+kubectl apply -f https://raw.githubusercontent.com/kubernetes/ingress-nginx/main/deploy/static/provider/kind/deploy.yaml
+kubectl -n ingress-nginx wait --for=condition=ready pod \
+  -l app.kubernetes.io/component=controller --timeout=120s
+
 
 cd apps/ticketing/overlays/dev
 cp secrets.env.example secrets.env      # set real passwords
 kubectl apply -k .
 
 kubectl -n ticketing get pods -w
-kubectl -n ticketing port-forward svc/ticketing-api 8080:8080
+open http://ticketing.localtest.me     # localtest.me resolves to 127.0.0.1
 ```
 
 ## Production defaults
@@ -58,6 +78,7 @@ kubectl -n ticketing port-forward svc/ticketing-api 8080:8080
 | Resources | CPU/memory requests on every container, memory limits |
 | Secrets | `secretGenerator` from a git-ignored env file. External Secrets is on the roadmap. |
 | State | MySQL as a StatefulSet with a headless Service and a PVC template |
+| Routing | One Ingress, one origin: `/api` and `/ws` go to the API, `/` to the client (no CORS needed). Timeouts are raised for long-lived WebSockets. |
 
 ## Images
 

@@ -5,7 +5,7 @@
 - [x] MySQL StatefulSet with persistent storage
 - [x] Dev overlay with generated secrets
 - [x] Angular client Deployment + Service
-- [ ] Ingress (ingress-nginx) routing `/` to client and `/api`, `/ws` to API
+- [x] Ingress (ingress-nginx) routing `/` to client and `/api`, `/ws` to API
 - [ ] HorizontalPodAutoscaler for the API
 - [ ] PodDisruptionBudget for the API
 - [ ] NetworkPolicies: default deny, allow API → MySQL only

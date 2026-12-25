@@ -55,6 +55,10 @@ nodes:
         hostPort: 443
 EOF
 kubectl apply -f https://raw.githubusercontent.com/kubernetes/ingress-nginx/main/deploy/static/provider/kind/deploy.yaml
+# metrics-server is needed for the HPA (kind needs --kubelet-insecure-tls)
+kubectl apply -f https://github.com/kubernetes-sigs/metrics-server/releases/latest/download/components.yaml
+kubectl -n kube-system patch deployment metrics-server --type=json \
+  -p '[{"op":"add","path":"/spec/template/spec/containers/0/args/-","value":"--kubelet-insecure-tls"}]'
 kubectl -n ingress-nginx wait --for=condition=ready pod \
   -l app.kubernetes.io/component=controller --timeout=120s
 
@@ -73,7 +77,8 @@ open http://ticketing.localtest.me     # localtest.me resolves to 127.0.0.1
 | --- | --- |
 | Security | `pod-security.kubernetes.io/enforce: restricted`, numeric non-root UIDs, dropped capabilities, no service account token |
 | Immutable containers | The client runs with `readOnlyRootFilesystem: true`; only `/tmp` is writable, through a size-capped `emptyDir` |
-| Availability | Rolling updates with `maxUnavailable: 0`, readiness gating |
+| Availability | Rolling updates with `maxUnavailable: 0`, readiness gating, and a PodDisruptionBudget (`maxUnavailable: 1`) so node drains never take the API fully down |
+| Scaling | HPA scales the API from 2 to 6 pods on CPU (70% of request). It scales up fast and down slowly. It owns the replica count, so the Deployment doesn't set one |
 | Slow starts | `startupProbe` protects the Spring Boot boot time from liveness restarts |
 | Resources | CPU/memory requests on every container, memory limits |
 | Secrets | `secretGenerator` from a git-ignored env file. External Secrets is on the roadmap. |

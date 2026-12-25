@@ -13,6 +13,8 @@ resources:
   - api-configmap.yaml
   - api-deployment.yaml
   - api-service.yaml
+  - api-hpa.yaml
+  - api-pdb.yaml
   - mysql-statefulset.yaml
   - mysql-service.yaml
   - client-deployment.yaml

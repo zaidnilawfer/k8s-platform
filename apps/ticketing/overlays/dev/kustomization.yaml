@@ -20,11 +20,22 @@ images:
 patches:
   - target:
       kind: Deployment
-      name: ticketing-(api|client)
+      name: ticketing-client
     patch: |-
       - op: replace
         path: /spec/replicas
         value: 1
+  # The API's replica count belongs to its HPA, so dev scales 1-2 pods.
+  - target:
+      kind: HorizontalPodAutoscaler
+      name: ticketing-api
+    patch: |-
+      - op: replace
+        path: /spec/minReplicas
+        value: 1
+      - op: replace
+        path: /spec/maxReplicas
+        value: 2
   # localtest.me resolves to 127.0.0.1, so a local kind cluster with
   # ingress-nginx serves the app at http://ticketing.localtest.me
   - target:

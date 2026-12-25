@@ -6,7 +6,9 @@ metadata:
     app.kubernetes.io/name: ticketing-api
     app.kubernetes.io/component: backend
 spec:
-  replicas: 2
+  # No replicas field: the HorizontalPodAutoscaler owns the replica count.
+  # Setting it here would reset the count on every kubectl apply and fight
+  # the autoscaler.
   revisionHistoryLimit: 5
   strategy:
     type: RollingUpdate

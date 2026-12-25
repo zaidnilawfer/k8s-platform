@@ -1,0 +1,41 @@
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: ticketing-api
+  labels:
+    app.kubernetes.io/name: ticketing-api
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: ticketing-api
+  minReplicas: 2
+  maxReplicas: 6
+  metrics:
+    # Scale on CPU only. JVM heap rarely shrinks after a spike, so a
+    # memory target would scale up and never scale back down.
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70  # percent of the 100m CPU request
+  behavior:
+    scaleUp:
+      # React to load quickly: up to double the pods, or +2, every minute.
+      stabilizationWindowSeconds: 0
+      selectPolicy: Max
+      policies:
+        - type: Percent
+          value: 100
+          periodSeconds: 60
+        - type: Pods
+          value: 2
+          periodSeconds: 60
+    scaleDown:
+      # Scale down slowly to avoid flapping when traffic is bursty.
+      stabilizationWindowSeconds: 300
+      policies:
+        - type: Pods
+          value: 1
+          periodSeconds: 120

@@ -1,0 +1,104 @@
+# Zero-trust networking for the ticketing namespace: deny everything, then
+# allow only the flows the app needs:
+#
+#   ingress-nginx --> client :8080
+#   ingress-nginx --> api    :8080
+#   api           --> mysql  :3306
+#   all pods      --> kube-dns :53
+#
+# Requires a CNI that enforces NetworkPolicy (Calico, Cilium, or kind's
+# kindnet v0.24+). On a CNI without support these objects are accepted
+# but silently ignored.
+
+# 1. Default deny all ingress and egress for every pod in the namespace.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-all
+spec:
+  podSelector: {}
+  policyTypes: ["Ingress", "Egress"]
+---
+# 2. DNS. Without it, "deny all egress" also blocks name lookups, so the API
+#    couldn't even resolve ticketing-mysql.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-dns-egress
+spec:
+  podSelector: {}
+  policyTypes: ["Egress"]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+---
+# 3. Only the ingress controller may reach the client and the API.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-ingress-controller
+spec:
+  podSelector:
+    matchExpressions:
+      - key: app.kubernetes.io/name
+        operator: In
+        values: ["ticketing-api", "ticketing-client"]
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ingress-nginx
+      ports:
+        - protocol: TCP
+          port: 8080
+---
+# 4a. MySQL accepts connections only from API pods.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: mysql-allow-from-api
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: ticketing-mysql
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: ticketing-api
+      ports:
+        - protocol: TCP
+          port: 3306
+---
+# 4b. The API may open connections only to MySQL (plus DNS from policy 2).
+#     Both sides need a rule: egress on the client side, ingress on the
+#     server side.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: api-allow-to-mysql
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: ticketing-api
+  policyTypes: ["Egress"]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: ticketing-mysql
+      ports:
+        - protocol: TCP
+          port: 3306

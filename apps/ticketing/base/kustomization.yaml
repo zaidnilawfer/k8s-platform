@@ -20,3 +20,4 @@ resources:
   - client-deployment.yaml
   - client-service.yaml
   - ingress.yaml
+  - network-policies.yaml

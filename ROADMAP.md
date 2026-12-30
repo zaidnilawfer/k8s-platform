@@ -8,7 +8,7 @@
 - [x] Ingress (ingress-nginx) routing `/` to client and `/api`, `/ws` to API
 - [x] HorizontalPodAutoscaler for the API
 - [x] PodDisruptionBudget for the API
-- [ ] NetworkPolicies: default deny, allow API → MySQL only
+- [x] NetworkPolicies: default deny, allow API → MySQL only
 - [ ] Prod overlay (3 replicas, stricter resources, anti-affinity)
 
 ## Packaging & delivery

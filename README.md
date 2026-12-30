@@ -15,7 +15,7 @@ probes, resource requests, zero-downtime rollouts and no secrets in git.
 ```
 apps/
 └── ticketing/
-    ├── base/                 # Namespace, API, Angular client, MySQL StatefulSet, Ingress
+    ├── base/                 # Namespace, API, client, MySQL, Ingress, HPA, PDB, NetworkPolicies
     └── overlays/
         └── dev/              # 1 replica, generated secrets, image tags, ticketing.localtest.me
 ```
@@ -82,8 +82,32 @@ open http://ticketing.localtest.me     # localtest.me resolves to 127.0.0.1
 | Slow starts | `startupProbe` protects the Spring Boot boot time from liveness restarts |
 | Resources | CPU/memory requests on every container, memory limits |
 | Secrets | `secretGenerator` from a git-ignored env file. External Secrets is on the roadmap. |
+| Network | Default-deny NetworkPolicies: only ingress-nginx → client/API :8080, API → MySQL :3306, and DNS are allowed |
 | State | MySQL as a StatefulSet with a headless Service and a PVC template |
 | Routing | One Ingress, one origin: `/api` and `/ws` go to the API, `/` to the client (no CORS needed). Timeouts are raised for long-lived WebSockets. |
+
+## Network policies
+
+[`network-policies.yaml`](apps/ticketing/base/network-policies.yaml) starts
+the namespace at **deny all** and opens only these flows:
+
+| From | To | Port |
+| --- | --- | --- |
+| `ingress-nginx` namespace | client, API | 8080 |
+| API | MySQL | 3306 |
+| every pod | kube-dns | 53 (UDP and TCP) |
+
+Anything else is blocked: other namespaces can't reach MySQL, and the client
+can't talk to the database directly. Enforcement needs a CNI that supports
+NetworkPolicy (Calico, Cilium, or kind's kindnet v0.24+).
+
+Quick check once deployed:
+
+```bash
+# Should time out: a pod in another namespace can't reach MySQL
+kubectl run probe --rm -it --image=busybox:1.36 --restart=Never -- \
+  nc -zv -w 3 ticketing-mysql.ticketing.svc.cluster.local 3306
+```
 
 ## Images
 
